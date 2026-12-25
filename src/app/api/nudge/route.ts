@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { getStoredItems } from "@/lib/store";
 import { ProactiveNudge } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const items = getStoredItems();
+  const items = await getStoredItems();
   const nudges: ProactiveNudge[] = [];
 
   // Check for borrowed items with active or expired return timers

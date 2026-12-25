@@ -45,7 +45,7 @@ export async function searchBelongingsHumanlike(
   isDemo: boolean = false,
   clientItems?: Item[]
 ): Promise<SearchQueryResponse> {
-  const stored = getStoredItems();
+  const stored = await getStoredItems();
   
   // Merge client-provided items with stored items, deduplicating by ID
   let items = stored;

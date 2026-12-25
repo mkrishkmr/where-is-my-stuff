@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     }
 
     // Otherwise, save to store directly
-    addBatchItems([candidateItem]);
+    await addBatchItems([candidateItem]);
 
     return NextResponse.json({
       success: true,

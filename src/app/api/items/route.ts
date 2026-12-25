@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { getStoredItems, addItem, saveStoredItems } from "@/lib/store";
+import { getStoredItems, getItemById, addItem, upsertItem, getStorageBackend } from "@/lib/store";
 import { Item } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const items = getStoredItems();
-  return NextResponse.json({ items, count: items.length });
+  const items = await getStoredItems();
+  return NextResponse.json({ items, count: items.length, storage: getStorageBackend() });
 }
 
 export async function POST(req: Request) {
@@ -14,8 +16,7 @@ export async function POST(req: Request) {
 
     // Handle "Borrow & Set Return Timer"
     if (action === "borrow" && itemId) {
-      const items = getStoredItems();
-      const target = items.find((i) => i.id === itemId);
+      const target = await getItemById(itemId);
       if (!target) {
         return NextResponse.json({ error: "Item not found" }, { status: 404 });
       }
@@ -26,22 +27,21 @@ export async function POST(req: Request) {
 
       target.borrowedBy = borrowedBy || "Family Member";
       target.returnTimerExpiresAt = expiresAt;
-      saveStoredItems(items);
+      await upsertItem(target);
 
       return NextResponse.json({ success: true, item: target });
     }
 
     // Handle "Return Item"
     if (action === "return" && itemId) {
-      const items = getStoredItems();
-      const target = items.find((i) => i.id === itemId);
+      const target = await getItemById(itemId);
       if (!target) {
         return NextResponse.json({ error: "Item not found" }, { status: 404 });
       }
 
       target.borrowedBy = null;
       target.returnTimerExpiresAt = null;
-      saveStoredItems(items);
+      await upsertItem(target);
 
       return NextResponse.json({ success: true, item: target });
     }
@@ -63,10 +63,9 @@ export async function POST(req: Request) {
       tags: tags || [],
     };
 
-    addItem(newItem);
+    await addItem(newItem);
     return NextResponse.json({ item: newItem }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: "Failed to update item", details: String(error) }, { status: 500 });
   }
 }
-
